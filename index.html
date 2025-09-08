@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .calculator-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .calculator-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .calculator-header h1 {
+            color: #333;
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .api-status {
+            font-size: 0.9rem;
+            color: #666;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #ff6b6b;
+            transition: background-color 0.3s;
+        }
+
+        .status-dot.online {
+            background-color: #51cf66;
+        }
+
+        .display {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            min-height: 80px;
+        }
+
+        .display-input {
+            font-size: 1.2rem;
+            color: #495057;
+            margin-bottom: 10px;
+            word-wrap: break-word;
+        }
+
+        .display-result {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #212529;
+            word-wrap: break-word;
+        }
+
+        .input-section {
+            margin-bottom: 20px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        input[type="number"] {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .operations-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .operation-btn {
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #e9ecef;
+            color: #495057;
+        }
+
+        .operation-btn:hover {
+            background: #dee2e6;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .operation-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .calculate-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 15px;
+        }
+
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .calculate-btn:disabled {
+            background: #adb5bd;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .clear-btn {
+            width: 100%;
+            padding: 12px;
+            background: transparent;
+            color: #6c757d;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .clear-btn:hover {
+            background: #f8f9fa;
+            border-color: #adb5bd;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .single-input {
+            opacity: 1;
+        }
+
+        .single-input input:last-child {
+            opacity: 0.4;
+            pointer-events: none;
+            transform: scale(0.95);
+        }
+
+        /* Responsive design for mobile */
+        @media (max-width: 480px) {
+            .calculator-container {
+                padding: 25px;
+                margin: 10px;
+            }
+            
+            .input-row {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            input[type="number"] {
+                min-width: auto;
+            }
+            
+            .operations-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator-container">
+        <div class="calculator-header">
+            <h1>Python Calculator</h1>
+            <div class="api-status">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">Connecting to API...</span>
+            </div>
+        </div>
+
+        <div class="display">
+            <div class="display-input" id="displayInput">Ready to calculate...</div>
+            <div class="display-result" id="displayResult">0</div>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="input-section">
+            <div class="input-row" id="inputRow">
+                <input type="number" id="num1" placeholder="First number" step="any">
+                <input type="number" id="num2" placeholder="Second number" step="any">
+            </div>
+        </div>
+
+        <div class="operations-grid">
+            <button class="operation-btn" data-op="add">+</button>
+            <button class="operation-btn" data-op="subtract">−</button>
+            <button class="operation-btn" data-op="multiply">×</button>
+            <button class="operation-btn" data-op="divide">÷</button>
+            <button class="operation-btn" data-op="power">x^y</button>
+            <button class="operation-btn" data-op="sqrt">√</button>
+            <button class="operation-btn" data-op="percentage">%</button>
+            <button class="operation-btn" onclick="clearAll()">C</button>
+        </div>
+
+        <button class="calculate-btn" id="calculateBtn" onclick="performCalculation()">
+            Calculate
+        </button>
+
+        <button class="clear-btn" onclick="clearAll()">Clear All</button>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:5000/api';
+        let selectedOperation = null;
+        let isApiOnline = false;
+
+        // Check API status on page load
+        window.addEventListener('load', function() {
+            checkApiStatus();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            // Operation button clicks
+            document.querySelectorAll('.operation-btn').forEach(btn => {
+                if (btn.dataset.op) {
+                    btn.addEventListener('click', () => selectOperation(btn.dataset.op));
+                }
+            });
+
+            // Enter key to calculate
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    performCalculation();
+                }
+            });
+
+            // Input changes
+            document.getElementById('num1').addEventListener('input', updateDisplay);
+            document.getElementById('num2').addEventListener('input', updateDisplay);
+        }
+
+        async function checkApiStatus() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                if (response.ok) {
+                    isApiOnline = true;
+                    document.getElementById('statusDot').classList.add('online');
+                    document.getElementById('statusText').textContent = 'API Connected';
+                } else {
+                    throw new Error('API not responding');
+                }
+            } catch (error) {
+                isApiOnline = false;
+                document.getElementById('statusDot').classList.remove('online');
+                document.getElementById('statusText').textContent = 'API Offline';
+                showError('Cannot connect to Python backend. Please make sure the server is running on port 5000.');
+            }
+        }
+
+        function selectOperation(operation) {
+            selectedOperation = operation;
+            
+            // Update button states
+            document.querySelectorAll('.operation-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-op="${operation}"]`).classList.add('active');
+            
+            // Handle single-input operations
+            const inputRow = document.getElementById('inputRow');
+            if (operation === 'sqrt') {
+                inputRow.classList.add('single-input');
+                document.getElementById('num2').value = '';
+            } else {
+                inputRow.classList.remove('single-input');
+            }
+            
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            const num1 = document.getElementById('num1').value;
+            const num2 = document.getElementById('num2').value;
+            const displayInput = document.getElementById('displayInput');
+            
+            if (!selectedOperation) {
+                displayInput.textContent = 'Select an operation';
+                return;
+            }
+            
+            let displayText = '';
+            const operationSymbols = {
+                'add': '+',
+                'subtract': '−',
+                'multiply': '×',
+                'divide': '÷',
+                'power': '^',
+                'sqrt': '√',
+                'percentage': '%'
+            };
+            
+            if (selectedOperation === 'sqrt') {
+                displayText = `√(${num1 || '?'})`;
+            } else {
+                displayText = `${num1 || '?'} ${operationSymbols[selectedOperation]} ${num2 || '?'}`;
+            }
+            
+            displayInput.textContent = displayText;
+        }
+
+        async function performCalculation() {
+            if (!isApiOnline) {
+                showError('API is offline. Please check if the Python server is running.');
+                return;
+            }
+
+            if (!selectedOperation) {
+                showError('Please select an operation first.');
+                return;
+            }
+
+            const num1Value = document.getElementById('num1').value;
+            const num2Value = document.getElementById('num2').value;
+
+            if (!num1Value && selectedOperation !== 'sqrt') {
+                showError('Please enter the first number.');
+                return;
+            }
+
+            if (!num2Value && selectedOperation !== 'sqrt' && selectedOperation !== 'percentage') {
+                showError('Please enter the second number.');
+                return;
+            }
+
+            // Show loading state
+            const calculateBtn = document.getElementById('calculateBtn');
+            const originalText = calculateBtn.innerHTML;
+            calculateBtn.innerHTML = '<span class="loading"></span> Calculating...';
+            calculateBtn.disabled = true;
+
+            try {
+                const requestData = {
+                    operation: selectedOperation,
+                    num1: parseFloat(num1Value),
+                };
+
+                if (selectedOperation !== 'sqrt' && num2Value) {
+                    requestData.num2 = parseFloat(num2Value);
+                }
+
+                const response = await fetch(`${API_BASE_URL}/calculate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('displayResult').textContent = data.result;
+                    hideError();
+                } else {
+                    showError(data.error || 'Calculation failed');
+                }
+
+            } catch (error) {
+                showError('Network error: Could not connect to the server');
+                console.error('Calculation error:', error);
+            } finally {
+                // Reset button state
+                calculateBtn.innerHTML = originalText;
+                calculateBtn.disabled = false;
+            }
+        }
+
+        function clearAll() {
+            document.getElementById('num1').value = '';
+            document.getElementById('num2').value = '';
+            document.getElementById('displayResult').textContent = '0';
+            document.getElementById('displayInput').textContent = 'Ready to calculate...';
+            
+            // Clear operation selection
+            selectedOperation = null;
+            document.querySelectorAll('.operation-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById('inputRow').classList.remove('single-input');
+            
+            hideError();
+        }
+
+        function showError(message) {
+            const errorElement = document.getElementById('errorMessage');
+            errorElement.textContent = message;
+            errorElement.style.display = 'block';
+        }
+
+        function hideError() {
+            document.getElementById('errorMessage').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
